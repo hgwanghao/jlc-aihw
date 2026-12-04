@@ -15,6 +15,9 @@ artifacts/**/*.step
 *.tmp
 ~$*
 
+# 运行日志
+*.log
+
 # 系统
 .DS_Store
 Thumbs.db
