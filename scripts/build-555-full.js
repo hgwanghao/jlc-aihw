@@ -54,20 +54,26 @@ const log = { phase: 'start', placed: 0, wires: 0, errors: [], nets: [] };
 
 try {
   // ---------- 1. 建工程 ----------
-  const uuid = await eda.dmt_Project.createProject('li-ion-555-breathing-b', 'li-ion-555-breathing-b', undefined, undefined, 'Type-C + Li-ion + TLC555 breathing LED', '', undefined);
+  const uuid = await eda.dmt_Project.createProject('board555', 'board555-' + Date.now(), undefined, undefined, 'Type-C + Li-ion + TLC555 breathing LED', '', undefined);
   if (!uuid) throw new Error('createProject 失败');
   await eda.dmt_Project.openProject(uuid);
-  // 轮询等待工程加载（固定 sleep 不可靠）
-  let info = null;
+  // 该版本 headless 会话下 info.data 可能始终为空，改为从 DMT_Schematic 取结构
+  let info = null, schs = [];
   for (let i = 0; i < 20; i++) {
     await new Promise(r => setTimeout(r, 1000));
     try { info = await eda.dmt_Project.getCurrentProjectInfo(); } catch (e) { info = null; }
-    if (info && info.data && info.data.length) break;
-    info = null;
+    try { schs = await eda.dmt_Schematic.getAllSchematicsInfo() || []; } catch (e) { schs = []; }
+    if (schs.length > 0) break;
   }
-  if (!info) throw new Error('工程加载超时（openProject 后 data 仍为空）');
-  const board = info.data[0];
-  const identity = { projectId: info.uuid, schematicName: board.schematic.name, pageName: board.schematic.page[0].name };
+  if (!schs.length) {
+    throw new Error('原理图结构取不到：info=' + (info ? JSON.stringify(info).slice(0, 300) : 'null'));
+  }
+  const sch0 = schs[0];
+  const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo() || [];
+  const pg = pages.find(p => p.parentSchematicUuid === sch0.uuid) || (sch0.page || [])[0];
+  if (!pg) throw new Error('无原理图图页');
+  const identity = { projectId: uuid, schematicName: sch0.name, pageName: pg.name };
+  log.identityResolved = identity;
   log.phase = 'project-ready';
 
   // ---------- 2. 放器件并采集引脚坐标 ----------
