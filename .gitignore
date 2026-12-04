@@ -1,0 +1,21 @@
+# 工具与依赖
+_tools/
+node_modules/
+.venv/
+__pycache__/
+
+# 运行产物（大文件不入库，保留说明）
+artifacts/*.zip
+artifacts/*.gbr
+artifacts/*.drl
+artifacts/**/*.step
+
+# EDA 工程临时文件
+*.bak
+*.tmp
+~$*
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
